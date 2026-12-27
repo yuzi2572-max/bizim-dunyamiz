@@ -54,4 +54,38 @@ render=function(){
  }catch(err){answer.textContent='Yanıt alınamadı. Puter girişini ve bağlantını kontrol et. Hizmetin kullanım sınırı dolmuş olabilir.'}finally{button.disabled=false;consent.checked=false}};
 };
 })();
-</script></body></html>
+</script>
+<script>
+(function(){
+const prior=render;
+const topics=[
+['Mesajlaşma destekçisi','Mesajların tonunu anlamaya ve nazik, açık yanıtlar yazmaya yardım et. Karşı tarafın niyetini kesin olarak bildiğini varsayma.'],
+['Anı destekçisi','Çiftin ortak anılarını konuşmasına, güzel anıları hatırlamasına ve albüm yazıları bulmasına yardım et.'],
+['Özel gün destekçisi','Özel günleri planlama, anlamlı kutlama ve bütçeye uygun fikirler konusunda yardım et.'],
+['Duygu destekçisi','Duyguları adlandırmaya ve ihtiyaçları suçlamadan ifade etmeye yardım et.'],
+['Çift soruları destekçisi','Birbirini tanımaya yarayan açık uçlu, saygılı çift soruları öner.'],
+['Sakin konuşma destekçisi','Zor konulara ara verme, uygun zamanda yeniden konuşma ve sakin bir başlangıç yapma konusunda yardım et.'],
+['Teşekkür destekçisi','Somut davranışlara dayalı içten teşekkür ifadeleri oluşturmaya yardım et.'],
+null,
+['Tartışma destekçisi','Anlaşmazlıklarda iki tarafın bakışını anlamaya, suçlamadan konuşmaya ve ortak çözüm aramaya yardım et.']
+];
+const drafts=Array.from({length:9},()=>({question:'',answer:'',consent:false,busy:false}));
+let sdk;
+function ready(){if(window.puter)return Promise.resolve();if(!sdk)sdk=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='https://js.puter.com/v2/';s.onload=()=>window.puter?resolve():reject(Error('Yüklenemedi'));s.onerror=()=>reject(Error('Bağlantı hatası'));document.head.append(s)}).catch(e=>{sdk=null;throw e});return sdk}
+render=function(){
+prior();let index=active,topic=topics[index];if(!topic)return;
+let state=drafts[index],box=el('section'),panel=$('panel');
+box.append(el('h2','🌷 '+topic[0]),el('p','Bu bölümde yapay zekâdan iletişim önerisi alabilirsin. Profesyonel terapi hizmeti değildir.'));
+let form=el('form'),label=el('label','Sorun veya konuşmak istediğin konu'),input=el('textarea');input.required=true;input.maxLength=4000;input.value=state.question;label.append(input);form.append(label);
+let consentLabel=el('label'),consent=el('input');consent.type='checkbox';consent.required=true;consent.style.width='auto';consent.checked=state.consent;consentLabel.append(consent,document.createTextNode(' Bu soruyu Puter AI hizmetine göndermeyi kabul ediyorum. Hesabındaki kullanım ücretleri geçerli olabilir.'));form.append(consentLabel);
+let button=el('button','Destekçiye sor');button.disabled=state.busy;form.append(button);let answer=el('article',state.answer);answer.style.whiteSpace='pre-wrap';answer.hidden=!state.answer;
+input.oninput=()=>{state.question=input.value};consent.onchange=()=>{state.consent=consent.checked};
+form.onsubmit=async e=>{e.preventDefault();if(!consent.checked||!input.value.trim()||state.busy)return;let question=input.value.trim();state.busy=true;state.answer='Yanıt hazırlanıyor…';answer.hidden=false;answer.textContent=state.answer;button.disabled=true;
+try{await ready();let response=await window.puter.ai.chat([{role:'system',content:'Türkçe konuşan destekleyici bir ilişki iletişim yardımcısısın. '+topic[1]+' Tarafsız ve saygılı ol. Teşhis koyma, bir tarafı otomatik olarak haklı ilan etme. Somut ve kısa öneriler ver. Şiddet veya acil tehlike varsa güvenliği ve yerel desteği öncele.'},{role:'user',content:question}],{normalize:true});let text=response?.message?.content;state.answer=typeof text==='string'?text:Array.isArray(text)?text.map(x=>x.text||'').join('\n'):'Yanıt alınamadı.'}
+catch(err){state.answer='Yanıt alınamadı. Puter girişini ve bağlantını kontrol edip tekrar dene. Hizmetin kullanım sınırı dolmuş olabilir.'}
+finally{state.busy=false;state.consent=false;if(active===index)render()}};
+box.append(form,answer);panel.append(box);
+};
+})();
+</script>
+</body></html>
