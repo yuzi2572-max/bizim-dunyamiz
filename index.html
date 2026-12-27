@@ -39,7 +39,7 @@ function loadSDK(){if(window.puter)return Promise.resolve();if(sdk)return sdk;sd
 render=function(){
  if(active===7&&$('coach-form'))return;
  previousRender();if(active!==7)return;
- let panel=$('panel');panel.replaceChildren(el('h2','🌷 Yapay zekâ ilişki koçu'));
+  let panel=$('panel');panel.replaceChildren(el('h2','Yusuf her zaman haklı 😊'));
  panel.append(el('p','Sorunu yaz ve iletişim konusunda öneri al. Bu araç profesyonel terapi hizmeti değildir.'));
  let form=el('form');form.id='coach-form';panel.append(form);
  let label=el('label','Sorun'),input=el('textarea');input.required=true;input.maxLength=4000;label.append(input);form.append(label);
