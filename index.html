@@ -10,9 +10,8 @@
 <script>
 const config={url:'https://rrenngcpzbnwxtjxgjtc.supabase.co',key:'sb_publishable_PiMI787TGZ7BaQWDX4fV6A_TlUcD0iC'};
 const $=id=>document.getElementById(id);const titles=['Mesajlar','Albüm','Günler','Duygular','Sorular','Sonra konuşalım','Teşekkür','Yusuf her zaman haklı 😊','Tartışma'];
-const icons=['💌','📸','🗓️','❤️','💬','🕊️','🙏','🌷','🤝'];let active=Number(sessionStorage.getItem('bizim-tab')||0),rows=[],session=null,queue=Promise.resolve();
+const icons=['💌','📸','🗓️','❤️','💬','🕊️','🙏','🌷','🤝'];let active=Number(location.hash.slice(1)||0),rows=[],session=null,queue=Promise.resolve();
 if(!Number.isInteger(active)||active<0||active>=titles.length)active=0;
-document.addEventListener('click',e=>{let b=e.target.closest('#tabs button');if(b){let i=titles.indexOf(b.textContent);if(i>=0)sessionStorage.setItem('bizim-tab',String(i))}},true);
 try{session=JSON.parse(localStorage.getItem('bizim-session'))}catch{}
 function store(s){session=s;localStorage.setItem('bizim-session',JSON.stringify(s))}
 async function req(path,opts={},token){let r=await fetch(config.url+path,{...opts,headers:{apikey:config.key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...opts.headers}});let t=await r.text();let j=t?JSON.parse(t):null;if(!r.ok)throw Error(j?.msg||j?.message||'Bağlantı hatası');return j}
@@ -39,6 +38,7 @@ setInterval(async()=>{if(!session||document.querySelector('main').hidden||docume
 let previousRender=render, sdk;
 function loadSDK(){if(window.puter)return Promise.resolve();if(sdk)return sdk;sdk=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='https://js.puter.com/v2/';s.onload=()=>window.puter?resolve():reject(Error('Puter yüklenemedi'));s.onerror=()=>reject(Error('Bağlantı hatası'));document.head.append(s)}).catch(e=>{sdk=null;throw e});return sdk}
 render=function(){
+ if(location.hash!=='#'+active)history.replaceState(null,'','#'+active);
  if(active===7&&$('coach-form'))return;
  previousRender();if(active!==7)return;
   let panel=$('panel');panel.replaceChildren(el('h2','Yusuf her zaman haklı 😊'));
