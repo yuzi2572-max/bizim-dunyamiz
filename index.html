@@ -24,11 +24,32 @@ function settings(){let get=k=>rows.find(r=>r.id==='setting:'+k)?.payload?.value
 function render(){let n=$('tabs'),p=$('panel');n.replaceChildren();p.replaceChildren();titles.forEach((t,i)=>{let b=el('button',t);b.className=i===active?'active':'';b.onclick=()=>{active=i;render()};n.append(b)});p.append(el('h2',icons[active]+' '+titles[active]));let f=el('form'),l=el('label','Kimden'),who=el('select');[$('name1').value||'Ben',$('name2').value||'O'].forEach(x=>who.append(el('option',x)));l.append(who);f.append(l);p.append(f);let input,extra;if(active===1){input=field(f,'Fotoğraf','file');input.accept='image/*';extra=field(f,'Anı','text');extra.required=false}else if(active===2){input=field(f,'Özel günün adı','text');extra=field(f,'Tarih','date')}else{input=field(f,['Mesaj','','','Bugün nasıl hissediyorsun?','Çift sorusu','Konuşmak istediğin konu','Teşekkür etmek istediğin şey','Koça soracağın soru','Konuşmak istediğin anlaşmazlık'][active],'textarea');if(active===4){let b=el('button','Yeni soru');b.type='button';b.className='secondary';let q=0,qs=['Birbirimize nasıl destek olabiliriz?','En sevdiğin anımız ne?','Birlikte hangi hayali gerçekleştirelim?'];b.onclick=()=>{input.parentElement.firstChild.textContent=qs[q++%qs.length]};f.append(b)}}let b=el('button','Bırak');f.append(b);f.onsubmit=async e=>{e.preventDefault();let item={who:who.value,text:input.value,date:new Date().toLocaleDateString('tr-TR')};if(active===1){item.photo=await photo(input.files[0]);item.text=extra.value}if(active===2)item.text=input.value+' · '+extra.value;let id='entry:'+active+':'+Date.now()+Math.random().toString(36).slice(2);await save(id,item);await refresh();render()};rows.filter(r=>r.id.startsWith('entry:'+active+':')).sort((a,b)=>b.id.localeCompare(a.id)).forEach(r=>{let a=el('article'),v=r.payload;a.append(el('small',v.who+' · '+v.date));if(v.photo){let im=el('img');im.src=v.photo;a.append(im)}a.append(el('div',v.text));p.append(a)})}
 function photo(file){return new Promise((resolve,reject)=>{let r=new FileReader;r.onload=()=>{let im=new Image;im.onload=()=>{let c=document.createElement('canvas'),s=Math.min(1,1000/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.7))};im.onerror=reject;im.src=r.result};r.onerror=reject;r.readAsDataURL(file)})}
 async function refresh(){rows=await db('?select=id,payload&limit=1000')}
-async function open(){await refresh();$('auth').hidden=true;document.querySelector('main').hidden=false;settings();render()}
-async function sign(up){try{let s=await req(up?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('pass').value})});if(!s.access_token){$('authmsg').textContent='E-postanı doğrulayıp giriş yap.';return}store(s);await open()}catch(e){$('authmsg').textContent=e.message}}
+async function openRoom(){await refresh();$('auth').hidden=true;document.querySelector('main').hidden=false;settings();render()}
+async function sign(up){try{let s=await req(up?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('pass').value})});if(!s.access_token){$('authmsg').textContent='E-postanı doğrulayıp giriş yap.';return}store(s);await openRoom()}catch(e){$('authmsg').textContent=e.message}}
 $('login').onsubmit=e=>{e.preventDefault();sign(false)};$('signup').onclick=()=>{if($('login').reportValidity())sign(true)};$('logout').onclick=()=>{localStorage.removeItem('bizim-session');location.reload()};
 $('setup').onsubmit=async e=>{e.preventDefault();for(let k of ['name1','name2','start'])await save('setting:'+k,{value:$(k).value});await refresh();settings();render()};
 $('bgfile').onchange=async e=>{if(!e.target.files[0])return;await save('setting:bg',{value:await photo(e.target.files[0])});await refresh();background()};$('clearbg').onclick=async()=>{await save('setting:bg',{value:null});await refresh();background()};
-if(session)open().catch(e=>{$('authmsg').textContent=e.message;localStorage.removeItem('bizim-session')});
+if(session)openRoom().catch(e=>{$('authmsg').textContent=e.message;localStorage.removeItem('bizim-session')});
 setInterval(async()=>{if(!session||document.querySelector('main').hidden||document.hidden||document.activeElement?.matches('input,textarea,select'))return;try{await queue;await refresh();settings();render()}catch{}},15000);
+</script>
+<script>
+(function(){
+let previousRender=render, sdk;
+function loadSDK(){if(window.puter)return Promise.resolve();if(sdk)return sdk;sdk=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='https://js.puter.com/v2/';s.onload=()=>window.puter?resolve():reject(Error('Puter yüklenemedi'));s.onerror=()=>reject(Error('Bağlantı hatası'));document.head.append(s)}).catch(e=>{sdk=null;throw e});return sdk}
+render=function(){
+ if(active===7&&$('coach-form'))return;
+ previousRender();if(active!==7)return;
+ let panel=$('panel');panel.replaceChildren(el('h2','🌷 Yapay zekâ ilişki koçu'));
+ panel.append(el('p','Sorunu yaz ve iletişim konusunda öneri al. Bu araç profesyonel terapi hizmeti değildir.'));
+ let form=el('form');form.id='coach-form';panel.append(form);
+ let label=el('label','Sorun'),input=el('textarea');input.required=true;input.maxLength=4000;label.append(input);form.append(label);
+ let consentLabel=el('label'),consent=el('input');consent.type='checkbox';consent.required=true;consent.style.width='auto';consentLabel.append(consent,document.createTextNode(' Bu soruyu yanıt almak için Puter AI hizmetine göndermeyi kabul ediyorum. Kendi hesabımdaki kullanım ücretleri geçerli olabilir.'));form.append(consentLabel);
+ let button=el('button','Koça sor');button.disabled=true;form.append(button);let answer=el('article','');answer.hidden=true;answer.style.whiteSpace='pre-wrap';panel.append(answer);
+ loadSDK().then(()=>{button.disabled=false}).catch(()=>{answer.hidden=false;answer.textContent='Puter yüklenemedi. Sayfayı yenileyip tekrar deneyin.'});
+ form.onsubmit=async e=>{e.preventDefault();if(!consent.checked||!input.value.trim()||button.disabled)return;button.disabled=true;answer.hidden=false;answer.textContent='Yanıt hazırlanıyor…';try{
+ let response=await window.puter.ai.chat([{role:'system',content:'Türkçe konuşan destekleyici bir ilişki iletişim koçusun. Tarafsız ol, iki kişinin duygularını gözet, yargılama ve teşhis koyma. Somut iletişim önerileri ve gerekirse örnek bir cümle sun. Şiddet veya acil tehlike varsa güvenliği ve yerel destek kaynaklarını öncele. Kısa ve anlaşılır yanıt ver.'},{role:'user',content:input.value.trim()}],{normalize:true});
+ let text=response?.message?.content;answer.textContent=typeof text==='string'?text:Array.isArray(text)?text.map(x=>x.text||'').join('\n'):String(text||'Yanıt alınamadı.');
+ }catch(err){answer.textContent='Yanıt alınamadı. Puter girişini ve bağlantını kontrol et. Hizmetin kullanım sınırı dolmuş olabilir.'}finally{button.disabled=false;consent.checked=false}};
+};
+})();
 </script></body></html>
