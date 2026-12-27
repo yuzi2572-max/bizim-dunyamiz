@@ -10,7 +10,9 @@
 <script>
 const config={url:'https://rrenngcpzbnwxtjxgjtc.supabase.co',key:'sb_publishable_PiMI787TGZ7BaQWDX4fV6A_TlUcD0iC'};
 const $=id=>document.getElementById(id);const titles=['Mesajlar','Albüm','Günler','Duygular','Sorular','Sonra konuşalım','Teşekkür','Yusuf her zaman haklı 😊','Tartışma'];
-const icons=['💌','📸','🗓️','❤️','💬','🕊️','🙏','🌷','🤝'];let active=0,rows=[],session=null,queue=Promise.resolve();
+const icons=['💌','📸','🗓️','❤️','💬','🕊️','🙏','🌷','🤝'];let active=Number(sessionStorage.getItem('bizim-tab')||0),rows=[],session=null,queue=Promise.resolve();
+if(!Number.isInteger(active)||active<0||active>=titles.length)active=0;
+document.addEventListener('click',e=>{let b=e.target.closest('#tabs button');if(b){let i=titles.indexOf(b.textContent);if(i>=0)sessionStorage.setItem('bizim-tab',String(i))}},true);
 try{session=JSON.parse(localStorage.getItem('bizim-session'))}catch{}
 function store(s){session=s;localStorage.setItem('bizim-session',JSON.stringify(s))}
 async function req(path,opts={},token){let r=await fetch(config.url+path,{...opts,headers:{apikey:config.key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...opts.headers}});let t=await r.text();let j=t?JSON.parse(t):null;if(!r.ok)throw Error(j?.msg||j?.message||'Bağlantı hatası');return j}
